@@ -33,7 +33,7 @@ CLOUDFLARED = os.environ.get('DNSALSA_CLOUDFLARED', '/usr/local/bin/cloudflared'
 METRICS = '127.0.0.1:20241'
 SUPERVISOR = os.environ.get('DNSALSA_SUPERVISOR', 'http://supervisor')   # tests point this at a fake
 INGRESS_PEERS = {'172.30.32.2', '127.0.0.1'}  # Home Assistant's ingress proxy (and local tests)
-USER_AGENT = 'dnsalsa-ha/1.4.0'   # DNSalsa shows this version to the admin; keep it equal to the release
+USER_AGENT = 'dnsalsa-ha/1.4.1'   # DNSalsa shows this version to the admin; keep it equal to the release
 MISSES_BEFORE_REMOVE = 3   # lookups in a row without an address before its record goes
 
 

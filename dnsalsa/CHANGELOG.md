@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- cloudflared 2026.12.0.
+
 ## 1.4.0
 
 - Picks up a replaced tunnel by itself. When DNSalsa gives your tunnel a new token (for example when it moves to another Cloudflare account), the app fetches the new token and restarts cloudflared, so you don't have to pair again. It checks every few hours, and soon after cloudflared stops.

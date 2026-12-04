@@ -8,8 +8,8 @@ ARG CLOUDFLARED_VERSION
 # Updated by .github/workflows/cloudflared.yml (a pull request every time Cloudflare releases a new version).
 RUN apk add --no-cache python3 \
  && case "${BUILD_ARCH}" in \
-      amd64)   ARCH=amd64; SUM=56f13335143ec0e22772963290683a84a04114a35ec64cbc794a4d39ff9bb8cf ;; \
-      aarch64) ARCH=arm64; SUM=04a7b7f08bce85d56b26ffe1fdbfbb21a074495a363d16f0783c40e25b5c5281 ;; \
+      amd64)   ARCH=amd64; SUM=55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef ;; \
+      aarch64) ARCH=arm64; SUM=113022beb797eb4bb1fa4a32f451aac7ea013dbfad1a55ee22b59c424bf2d373 ;; \
       *) echo "Unsupported architecture: ${BUILD_ARCH}"; exit 1 ;; \
     esac \
  && curl -fsSL -o /usr/local/bin/cloudflared \

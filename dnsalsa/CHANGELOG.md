@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3
+
+- cloudflared 2026.12.2.
+
 ## 1.4.2
 
 - cloudflared 2026.12.1.

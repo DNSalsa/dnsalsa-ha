@@ -533,5 +533,23 @@ class Release(unittest.TestCase):
         self.assertIn(f'[PORT:{port}]', cfg, 'the watchdog checks the same port')
 
 
+class CloudflaredEnv(unittest.TestCase):
+    def test_supervisor_token_stays_with_the_app(self):
+        names = ('SUPERVISOR_TOKEN', 'HASSIO_TOKEN')
+        old = {n: os.environ.get(n) for n in names}
+        os.environ.update({n: 'secret' for n in names})
+        try:
+            env = main.cloudflared_env('tunnel-token')
+            self.assertEqual(main.supervisor_token(), 'secret', 'the app itself still has it')
+        finally:
+            for n, v in old.items():
+                os.environ.pop(n, None)
+                if v is not None:
+                    os.environ[n] = v
+        self.assertNotIn('secret', env.values())
+        self.assertEqual(env['TUNNEL_TOKEN'], 'tunnel-token')
+        self.assertEqual(env.get('PATH'), os.environ.get('PATH'))
+
+
 if __name__ == '__main__':
     unittest.main()

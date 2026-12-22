@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.4
+
+- Security: cloudflared no longer gets the app's Home Assistant Supervisor token in its environment. It never used it.
+
 ## 1.4.3
 
 - cloudflared 2026.12.2.

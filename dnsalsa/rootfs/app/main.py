@@ -33,7 +33,7 @@ CLOUDFLARED = os.environ.get('DNSALSA_CLOUDFLARED', '/usr/local/bin/cloudflared'
 METRICS = '127.0.0.1:20241'
 SUPERVISOR = os.environ.get('DNSALSA_SUPERVISOR', 'http://supervisor')   # tests point this at a fake
 INGRESS_PEERS = {'172.30.32.2', '127.0.0.1'}  # Home Assistant's ingress proxy (and local tests)
-USER_AGENT = 'dnsalsa-ha/1.4.3'   # DNSalsa shows this version to the admin; keep it equal to the release
+USER_AGENT = 'dnsalsa-ha/1.4.4'   # DNSalsa shows this version to the admin; keep it equal to the release
 MISSES_BEFORE_REMOVE = 3   # lookups in a row without an address before its record goes
 
 
@@ -289,6 +289,13 @@ def pairing_loop():
 
 
 # ── cloudflared ──
+def cloudflared_env(token):
+    """cloudflared's environment: the tunnel token (not on the command line, so it stays out of ps), and not the
+    Supervisor's token. cloudflared faces the internet and has no use for it."""
+    env = {k: v for k, v in os.environ.items() if k not in ('SUPERVISOR_TOKEN', 'HASSIO_TOKEN')}
+    return {**env, 'TUNNEL_TOKEN': token}
+
+
 def tunnel_loop():
     proc = None
     running = None
@@ -323,8 +330,8 @@ def tunnel_loop():
                                        'in the DNSalsa dashboard, press "Pair again".')
                     time.sleep(60)
             running = saved['token']
-            env = {**os.environ, 'TUNNEL_TOKEN': running}   # not on the command line, so it stays out of ps
-            proc = subprocess.Popen([CLOUDFLARED, 'tunnel', '--no-autoupdate', '--metrics', METRICS, 'run'], env=env)
+            proc = subprocess.Popen([CLOUDFLARED, 'tunnel', '--no-autoupdate', '--metrics', METRICS, 'run'],
+                                    env=cloudflared_env(running))
             started = time.time()
             log('cloudflared started')
         try:

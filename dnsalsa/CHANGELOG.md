@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.5
+
+- Security: the app has its own AppArmor profile. cloudflared, the part that talks to the internet, can no longer read the app's data, write files or start other programs.
+
 ## 1.4.4
 
 - Security: cloudflared no longer gets the app's Home Assistant Supervisor token in its environment. It never used it.

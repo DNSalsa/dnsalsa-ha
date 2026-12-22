@@ -526,6 +526,12 @@ class Release(unittest.TestCase):
         self.assertRegex(dockerfile, r'aarch64\) ARCH=arm64; SUM=[0-9a-f]{64} ;;')
         self.assertIn('sha256sum -c', dockerfile)
 
+    def test_apparmor_profile(self):
+        profile = self.read('dnsalsa', 'apparmor.txt')
+        slug = re.search(r'^slug: (\S+)', self.read('dnsalsa', 'config.yaml'), re.M).group(1)
+        self.assertEqual(re.findall(r'^profile (\S+)', profile, re.M), [slug], 'Home Assistant accepts one top-level profile')
+        self.assertNotRegex(profile, r'flags=\([^)]*complain', 'complain mode blocks nothing')
+
     def test_ingress_port_matches(self):
         cfg = self.read('dnsalsa', 'config.yaml')
         port = int(re.search(r'^ingress_port: (\d+)', cfg, re.M).group(1))

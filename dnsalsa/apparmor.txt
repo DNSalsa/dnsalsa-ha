@@ -1,0 +1,64 @@
+#include <tunables/global>
+
+# What the app may do. Home Assistant loads this in place of Docker's default profile and replaces the name below
+# with the app's id, so there can be only one line that starts with "profile". See MAINTAINING.md for testing.
+profile dnsalsa flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Read anything in the container, write only what the app and S6 need
+  /{,**} r,
+  /data/{,**} rw,
+  /dev/{null,tty,stdout,stderr} rw,
+
+  network inet stream,
+  network inet dgram,
+  network inet6 stream,
+  network inet6 dgram,
+
+  signal (send) set=(kill,term,int,hup,cont),
+  signal (receive),
+
+  # S6-Overlay and Bashio, from Home Assistant's example profile: the base image needs these to start
+  /init ix,
+  /bin/** ix,
+  /usr/bin/** ix,
+  /run/{s6,s6-rc*,service}/** ix,
+  /package/** ix,
+  /command/** ix,
+  /etc/services.d/** rwix,
+  /etc/cont-init.d/** rwix,
+  /etc/cont-finish.d/** rwix,
+  /etc/s6-overlay/** rwix,
+  /run/{,**} rwkl,
+  /tmp/{,**} rwk,
+  /usr/lib/bashio/** ix,
+
+  # cloudflared faces the internet, so it runs under its own rules
+  /usr/local/bin/cloudflared cx -> cloudflared,
+
+  # No /data (the tunnel token comes in its environment), no /run (the Supervisor's token), no other programs,
+  # nothing to write.
+  profile cloudflared flags=(attach_disconnected,mediate_deleted) {
+    #include <abstractions/base>
+
+    signal (receive),
+
+    network inet stream,
+    network inet dgram,
+    network inet6 stream,
+    network inet6 dgram,
+    network netlink raw,
+    deny capability net_admin,   # tries it for a larger UDP buffer, and runs fine without
+
+    /usr/local/bin/cloudflared mr,
+    /etc/{hosts,resolv.conf,nsswitch.conf,services,protocols,mime.types,passwd,group} r,
+    /etc/ssl/{,**} r,
+    /usr/share/ca-certificates/{,**} r,
+    /{etc,usr/local/etc}/cloudflared/{,**} r,
+    @{PROC}/@{pid}/{,**} r,
+    @{PROC}/sys/net/** r,
+    @{PROC}/sys/kernel/{hostname,osrelease} r,
+    /sys/fs/cgroup/{,**} r,
+    /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  }
+}

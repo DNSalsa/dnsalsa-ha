@@ -42,3 +42,22 @@ jobs:
           docker exec app python3 -c "import urllib.request,json;s=json.load(urllib.request.urlopen('http://127.0.0.1:8099/status',timeout=2));print(s);assert s['code'] is None and 'Could not reach' in (s['error'] or '')"
           docker logs app | tail -5
           docker rm -f app
+      - name: The app works inside its AppArmor profile
+        run: |
+          sudo apparmor_parser -r -K dnsalsa/apparmor.txt
+          mkdir -p /tmp/data
+          echo '{"server":"http://127.0.0.1:9"}' > /tmp/data/options.json
+          # a made-up tunnel token: enough to start cloudflared, not to connect
+          token=$(printf '{"a":"%s","t":"11111111-2222-4333-8444-555555555555","s":"eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg="}' "$(printf 'a%.0s' $(seq 32))" | base64 -w0)
+          echo "{\"token\":\"$token\",\"hostname\":\"myhome.dnsalsa.nl\",\"url\":\"https://myhome.dnsalsa.nl\"}" > /tmp/data/state.json
+          sudo dmesg -C
+          # started the way Home Assistant does: through /init, with /data mounted
+          docker run -d --name confined --security-opt apparmor=dnsalsa -v /tmp/data:/data dnsalsa-ha:test
+          sleep 20
+          docker logs confined 2>&1 | tail -20
+          docker exec confined python3 -c "import urllib.request,json;s=json.load(urllib.request.urlopen('http://127.0.0.1:8099/status',timeout=5));print(s);assert s['paired']"
+          pid=$(docker top confined -eo pid,args | awk '$2 == "/usr/local/bin/cloudflared" {print $1}')
+          label=$(sudo cat "/proc/$pid/attr/current"); echo "cloudflared runs as: $label"
+          [ "$label" = 'dnsalsa//cloudflared (enforce)' ]
+          docker rm -f confined
+          if sudo dmesg | grep 'apparmor="DENIED"' | grep 'profile="dnsalsa'; then echo '::error::The profile blocks something the app does'; exit 1; fi
